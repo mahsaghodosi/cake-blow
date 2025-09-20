@@ -1,0 +1,118 @@
+
+<!DOCTYPE html>
+<html lang="fa">
+<head>
+  <meta charset="UTF-8">
+  <title>کیک با ۲۱ شمع</title>
+  <style>
+    body {
+      text-align: center;
+      background: #ffe6f0;
+      font-family: sans-serif;
+    }
+    .cake {
+      position: relative;
+      margin: 50px auto;
+      width: 300px;
+      height: 150px;
+      background: pink;
+      border-radius: 10px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+    }
+    .candle {
+      position: absolute;
+      width: 10px;
+      height: 40px;
+      background: #fff;
+      border: 1px solid #ccc;
+      cursor: pointer;
+    }
+    .flame {
+      position: absolute;
+      top: -15px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 10px;
+      height: 15px;
+      background: orange;
+      border-radius: 50% 50% 50% 50%;
+      animation: flicker 0.2s infinite;
+    }
+    @keyframes flicker {
+      0% { transform: translateX(-50%) scale(1); opacity: 1; }
+      50% { transform: translateX(-50%) scale(1.2); opacity: 0.8; }
+      100% { transform: translateX(-50%) scale(1); opacity: 1; }
+    }
+    button {
+      margin: 10px;
+      padding: 10px 20px;
+      border: none;
+      background: #ff4081;
+      color: white;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 16px;
+    }
+    button:hover {
+      background: #e91e63;
+    }
+  </style>
+</head>
+<body>
+  <h1>🎂 کیک تولد با ۲۱ شمع 🎂</h1>
+  <div class="cake" id="cake"></div>
+  <div>
+    <button onclick="blowAll()">خاموش کردن همه شمع‌ها</button>
+    <button onclick="startMic()">فعال کردن فوت با میکروفن 🎤</button>
+  </div>
+  <script>
+    const cake = document.getElementById("cake");
+    const candleCount = 21;
+
+    for (let i = 0; i < candleCount; i++) {
+      const candle = document.createElement("div");
+      candle.className = "candle";
+      candle.style.left = (10 + i * (280 / candleCount)) + "px";
+      candle.innerHTML = '<div class="flame"></div>';
+      candle.onclick = () => {
+        candle.innerHTML = ""; // حذف شعله با کلیک
+      };
+      cake.appendChild(candle);
+    }
+
+    function blowAll() {
+      document.querySelectorAll(".candle").forEach(c => c.innerHTML = "");
+    }
+
+    function startMic() {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        alert("مرورگر شما از میکروفن پشتیبانی نمی‌کند.");
+        return;
+      }
+      navigator.mediaDevices.getUserMedia({ audio: true }).then(stream => {
+        const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+        const source = audioContext.createMediaStreamSource(stream);
+        const analyser = audioContext.createAnalyser();
+        source.connect(analyser);
+        const dataArray = new Uint8Array(analyser.fftSize);
+        function checkBlow() {
+          analyser.getByteTimeDomainData(dataArray);
+          let sum = 0;
+          for (let i = 0; i < dataArray.length; i++) {
+            sum += Math.abs(dataArray[i] - 128);
+          }
+          const volume = sum / dataArray.length;
+          if (volume > 15) { // اگر صدا بلند شد = فوت
+            blowAll();
+          }
+          requestAnimationFrame(checkBlow);
+        }
+        checkBlow();
+        alert("فوت کردن فعال شد! جلوی میکروفن فوت کن 🎤");
+      }).catch(err => {
+        alert("دسترسی به میکروفن رد شد!");
+      });
+    }
+  </script>
+</body>
+</html>
